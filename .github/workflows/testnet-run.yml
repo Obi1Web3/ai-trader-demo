@@ -1,10 +1,43 @@
-name: TODO Phase 6 - Scheduled testnet run
+name: Scheduled testnet run
 
 on:
+  schedule:
+    - cron: "7,22,37,52 * * * *"
   workflow_dispatch:
 
+permissions:
+  contents: write
+
+concurrency:
+  group: testnet-run
+  cancel-in-progress: false
+
 jobs:
-  placeholder:
+  run-once:
+    if: github.event.repository.fork == false
     runs-on: ubuntu-latest
+    environment: testnet
+    timeout-minutes: 5
+    env:
+      MODE: testnet
+      BYBIT_API_KEY: ${{ secrets.BYBIT_TESTNET_API_KEY }}
+      BYBIT_API_SECRET: ${{ secrets.BYBIT_TESTNET_API_SECRET }}
+      LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
     steps:
-      - run: echo "Scheduled testnet runs will be added in Phase 6."
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.11"
+          cache: pip
+      - run: pip install .
+      - run: python -m trader.main --once
+      - name: Commit public state and logs
+        shell: bash
+        run: |
+          git add data/public
+          if ! git diff --cached --quiet; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git commit -m "chore: update logs [skip ci]"
+            git push
+          fi

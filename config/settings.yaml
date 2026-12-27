@@ -1,4 +1,4 @@
-# Phase 1 defaults. Trading behavior is implemented in later phases.
+# Runtime defaults favor paper mode and conservative position limits.
 mode: paper
 symbol: BTCUSDT
 interval: 15
@@ -6,15 +6,25 @@ category: linear
 strategy:
   allow_short: false
 risk:
+  starting_equity: 10000.0
   risk_pct: 0.005
   max_daily_loss_pct: 0.02
   max_open_positions: 1
   cooldown_seconds: 900
+  qty_step: 0.001
+  min_qty: 0.001
 ai:
   enabled: true
+  base_url: https://api.openai.com/v1/chat/completions
+  model: gpt-4o-mini
   confidence_threshold: 0.6
   timeout_seconds: 10
   include_headlines: false
+backtest:
+  fee_rate: 0.001
+  slippage_rate: 0.0005
+  starting_equity: 10000.0
+  results_path: results.json
 paths:
   state: data/public/state.json
   decisions: data/public/decisions.jsonl

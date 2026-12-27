@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 import time
 import uuid
 from dataclasses import dataclass
@@ -59,7 +60,12 @@ def execute_order(
         if order_type == "Limit":
             if fill_price is None:
                 return ExecutionResult(
-                    "unfilled", None, order_link_id, 0.0, None, True,
+                    "unfilled",
+                    None,
+                    order_link_id,
+                    0.0,
+                    None,
+                    True,
                     "no paper market price supplied",
                 )
             crossed = (
@@ -69,14 +75,23 @@ def execute_order(
             )
             if not crossed:
                 return ExecutionResult(
-                    "unfilled", None, order_link_id, 0.0, None, True,
+                    "unfilled",
+                    None,
+                    order_link_id,
+                    0.0,
+                    None,
+                    True,
                     "paper limit price not reached",
                 )
             fill_price = limit_price
-        return ExecutionResult("filled", None, order_link_id, quantity, fill_price, True)
+        return ExecutionResult(
+            "filled", None, order_link_id, quantity, fill_price, True
+        )
 
     if mode not in {"testnet", "live"}:
         raise ValueError("order execution mode must be paper, testnet, or live")
+    if mode == "live" and os.getenv("CONFIRM_LIVE") != "YES":
+        raise RuntimeError("live mode requires CONFIRM_LIVE=YES")
     client = exchange or ExchangeClient(mode=mode)
     params: dict[str, Any] = {
         "category": category,
@@ -85,6 +100,7 @@ def execute_order(
         "orderType": order_type,
         "qty": _format_number(quantity),
         "orderLinkId": order_link_id,
+        "tpslMode": "Full",
         "stopLoss": _format_number(signal.stop),
         "takeProfit": _format_number(signal.target),
     }
@@ -119,6 +135,13 @@ def execute_order(
         result_status = "rejected"
     else:
         result_status = "pending"
+    message = str(observed.get("rejectReason", ""))
+    if result_status in {"partial", "pending"}:
+        try:
+            client.cancel_order(category=category, symbol=symbol, order_id=order_id)
+            message = "remaining order quantity cancellation requested"
+        except Exception:
+            message = "remaining order quantity cancellation failed; inspect exchange"
     return ExecutionResult(
         status=result_status,
         order_id=order_id,
@@ -126,7 +149,7 @@ def execute_order(
         filled_qty=float(observed.get("cumExecQty", 0) or 0),
         average_price=_optional_float(observed.get("avgPrice")),
         paper=False,
-        message=str(observed.get("rejectReason", "")),
+        message=message,
     )
 
 

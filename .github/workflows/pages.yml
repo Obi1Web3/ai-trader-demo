@@ -1,10 +1,41 @@
-name: TODO Phase 6 - GitHub Pages deployment
+name: GitHub Pages
 
 on:
+  push:
+    branches: [main]
   workflow_dispatch:
 
+permissions:
+  contents: read
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
 jobs:
-  placeholder:
+  build:
     runs-on: ubuntu-latest
     steps:
-      - run: echo "GitHub Pages deployment will be added in Phase 6."
+      - uses: actions/checkout@v7
+      - name: Assemble static site
+        run: |
+          mkdir -p _site/data/public
+          cp -R docs/. _site/
+          cp -R data/public/. _site/data/public/
+          touch _site/.nojekyll
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: _site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5

@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from decimal import ROUND_DOWN, Decimal
 from pathlib import Path
 
@@ -45,14 +45,16 @@ def assess_trade(
         return RiskResult(False, reason="kill switch is active")
     if equity <= 0 or not 0 < risk_pct <= 1 or not 0 < max_daily_loss_pct <= 1:
         return RiskResult(False, reason="invalid equity or risk configuration")
-    if open_positions >= max_open_positions:
+    if max_open_positions < 1 or open_positions >= min(max_open_positions, 1):
         return RiskResult(False, reason="open position limit reached")
     if daily_pnl <= -(equity * max_daily_loss_pct):
         return RiskResult(False, reason="maximum daily loss reached")
     if last_loss_at is not None:
-        current_time = now or datetime.now(timezone.utc)
+        current_time = now or datetime.now(UTC)
         if last_loss_at.tzinfo is None or current_time.tzinfo is None:
-            return RiskResult(False, reason="cooldown timestamps must include a timezone")
+            return RiskResult(
+                False, reason="cooldown timestamps must include a timezone"
+            )
         if current_time - last_loss_at < cooldown:
             return RiskResult(False, reason="loss cooldown is active")
     if qty_step <= 0 or min_qty <= 0:
@@ -66,7 +68,8 @@ def assess_trade(
     if signal.side == "sell" and not signal.target < signal.entry < signal.stop:
         return RiskResult(False, reason="short signal has invalid stop or target")
 
-    raw_quantity = Decimal(str(equity * risk_pct)) / Decimal(str(stop_distance))
+    risk_budget = Decimal(str(equity)) * Decimal(str(risk_pct))
+    raw_quantity = risk_budget / Decimal(str(stop_distance))
     step = Decimal(str(qty_step))
     quantity = (raw_quantity / step).to_integral_value(rounding=ROUND_DOWN) * step
     if quantity < Decimal(str(min_qty)):

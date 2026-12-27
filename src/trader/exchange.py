@@ -6,6 +6,7 @@ import os
 import time
 from typing import Any
 
+
 class ExchangeClient:
     """Small wrapper that centralizes Bybit session construction and calls."""
 
@@ -37,13 +38,28 @@ class ExchangeClient:
     def get_order(self, **params: Any) -> dict[str, Any]:
         """Query V5 order state through the shared HTTP session."""
         order_id = params.pop("order_id", None)
-        return self._call(
-            self._session.get_open_orders, orderId=order_id, **params
-        )
+        return self._call(self._session.get_open_orders, orderId=order_id, **params)
+
+    def cancel_order(self, **params: Any) -> dict[str, Any]:
+        """Cancel the unfilled remainder of a V5 order."""
+        order_id = params.pop("order_id", None)
+        return self._call(self._session.cancel_order, orderId=order_id, **params)
+
+    def get_positions(self, **params: Any) -> dict[str, Any]:
+        """Query current V5 positions for one category and symbol."""
+        return self._call(self._session.get_positions, **params)
+
+    def get_wallet_balance(self, **params: Any) -> dict[str, Any]:
+        """Query unified account equity through the shared session."""
+        return self._call(self._session.get_wallet_balance, **params)
+
+    def get_instruments_info(self, **params: Any) -> dict[str, Any]:
+        """Query instrument quantity constraints through the shared session."""
+        return self._call(self._session.get_instruments_info, **params)
 
     @staticmethod
     def _call(method: Any, **params: Any) -> dict[str, Any]:
-        """Retry transient network and Bybit rate-limit failures a bounded number of times."""
+        """Retry transient network and rate-limit errors a bounded number of times."""
         for attempt in range(3):
             try:
                 return method(**params)
@@ -59,6 +75,8 @@ def _is_retryable(error: Exception) -> bool:
     name = type(error).__name__.lower()
     if any(marker in name for marker in ("failedrequest", "connection", "timeout")):
         return True
-    return getattr(error, "status_code", None) == 429 or getattr(
-        error, "status_code", None
-    ) == 10006
+    return (
+        getattr(error, "status_code", None) == 429
+        or getattr(error, "ret_code", None) == 10006
+        or "10006" in str(error)
+    )

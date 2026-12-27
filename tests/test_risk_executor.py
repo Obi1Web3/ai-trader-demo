@@ -1,15 +1,15 @@
 """Risk gate and order executor tests with isolated mocked exchange calls."""
 
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
 import pytest
 
+from trader.exchange import ExchangeClient
 from trader.executor import ExecutionResult, execute_order
 from trader.risk import RiskResult, assess_trade
 from trader.strategy import Signal
-
 
 BUY = Signal("buy", 100.0, 90.0, 120.0)
 
@@ -21,6 +21,7 @@ class FakeExchange:
         self.status = status
         self.order_params: dict[str, Any] = {}
         self.order_queries: list[dict[str, Any]] = []
+        self.cancelled_order_ids: list[str] = []
 
     def place_order(self, **params: Any) -> dict[str, Any]:
         """Return a synthetic accepted order id."""
@@ -42,6 +43,11 @@ class FakeExchange:
                 ]
             }
         }
+
+    def cancel_order(self, **params: Any) -> dict[str, Any]:
+        """Record cancellation of any remaining order quantity."""
+        self.cancelled_order_ids.append(str(params["order_id"]))
+        return {"retCode": 0}
 
 
 def test_risk_sizes_down_to_qty_step() -> None:
@@ -86,15 +92,21 @@ def test_risk_vetoes_kill_switch_and_cooldown(tmp_path: Path) -> None:
     """The kill file and a recent loss each block new orders."""
     kill_file = tmp_path / "KILL"
     kill_file.touch()
-    killed = assess_trade(BUY, equity=1000, qty_step=0.1, min_qty=0.1, kill_switch=kill_file)
+    killed = assess_trade(
+        BUY,
+        equity=1000,
+        qty_step=0.1,
+        min_qty=0.1,
+        kill_switch=kill_file,
+    )
     cooling_down = assess_trade(
         BUY,
         equity=1000,
         qty_step=0.1,
         min_qty=0.1,
         kill_switch=tmp_path / "absent",
-        last_loss_at=datetime.now(timezone.utc),
-        now=datetime.now(timezone.utc) + timedelta(seconds=1),
+        last_loss_at=datetime.now(UTC),
+        now=datetime.now(UTC) + timedelta(seconds=1),
     )
 
     assert not killed.allowed and "kill switch" in killed.reason
@@ -149,6 +161,8 @@ def test_executor_reports_partial_fill() -> None:
 
     assert result.status == "partial"
     assert result.filled_qty == 0.4
+    assert exchange.cancelled_order_ids == ["order-123"]
+    assert "cancellation requested" in result.message
 
 
 def test_executor_rejects_order_without_valid_stop_and_target() -> None:
@@ -157,3 +171,37 @@ def test_executor_rejects_order_without_valid_stop_and_target() -> None:
 
     with pytest.raises(ValueError, match="stop < entry < target"):
         execute_order(unprotected, 1.0)
+
+
+def test_live_execution_requires_explicit_confirmation(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A supplied client cannot bypass the live mode confirmation gate."""
+    monkeypatch.setenv("MODE", "live")
+    monkeypatch.delenv("CONFIRM_LIVE", raising=False)
+
+    with pytest.raises(RuntimeError, match="CONFIRM_LIVE=YES"):
+        execute_order(BUY, 1.0, mode="live", exchange=FakeExchange())
+
+
+def test_exchange_wrapper_retries_transient_network_failure(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Retry a transient network error, with bounded delays and attempts."""
+    attempts = 0
+    delays: list[float] = []
+
+    def flaky_call(**params: object) -> dict[str, object]:
+        nonlocal attempts
+        attempts += 1
+        if attempts < 3:
+            raise ConnectionError("temporary network failure")
+        return {"ok": True}
+
+    monkeypatch.setattr("trader.exchange.time.sleep", delays.append)
+
+    result = ExchangeClient._call(flaky_call)
+
+    assert result == {"ok": True}
+    assert attempts == 3
+    assert delays == [0.25, 0.5]

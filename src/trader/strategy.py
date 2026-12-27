@@ -7,7 +7,7 @@ from typing import Literal
 
 import pandas as pd
 
-from trader.indicators import atr, ema, rsi
+from trader.indicators import atr, ema, require_candle_columns, rsi
 
 Side = Literal["buy", "sell"]
 
@@ -38,10 +38,7 @@ def generate_signal(
     RSI above 60 and a falling latest RSI. Only historical/current rows are
     accessed, so no future candle values enter the signal.
     """
-    required = {"high", "low", "close"}
-    missing = required.difference(candles.columns)
-    if missing:
-        raise ValueError(f"candles missing required columns: {', '.join(sorted(missing))}")
+    require_candle_columns(candles, {"high", "low", "close"})
     if len(candles) < max(slow_period, rsi_period + 2, atr_period):
         return None
 
@@ -58,11 +55,6 @@ def generate_signal(
     distance = 1.5 * float(latest_atr)
     if fast > slow and previous_rsi < 40 and latest_rsi > previous_rsi:
         return Signal("buy", entry, entry - distance, entry + 2 * distance)
-    if (
-        allow_short
-        and fast < slow
-        and previous_rsi > 60
-        and latest_rsi < previous_rsi
-    ):
+    if allow_short and fast < slow and previous_rsi > 60 and latest_rsi < previous_rsi:
         return Signal("sell", entry, entry + distance, entry - 2 * distance)
     return None

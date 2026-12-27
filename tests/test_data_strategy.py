@@ -49,9 +49,7 @@ def test_fetch_klines_rejects_invalid_limit() -> None:
 def test_indicators_are_trailing_and_handle_flat_prices() -> None:
     """Indicator values at a candle do not change when future candles arrive."""
     close = pd.Series([10.0, 11.0, 10.0, 12.0, 11.0, 13.0])
-    candles = pd.DataFrame(
-        {"high": close + 1, "low": close - 1, "close": close}
-    )
+    candles = pd.DataFrame({"high": close + 1, "low": close - 1, "close": close})
     extended_close = pd.concat([close, pd.Series([1000.0])], ignore_index=True)
     extended_candles = pd.concat(
         [candles, pd.DataFrame({"high": [1001], "low": [999], "close": [1000]})],
@@ -71,7 +69,11 @@ def _long_setup() -> pd.DataFrame:
     close.extend(last_trend_close - 50 * index for index in range(1, 15))
     close.append(close[-1] + 0.2)
     return pd.DataFrame(
-        {"close": close, "high": [value + 2 for value in close], "low": [value - 2 for value in close]}
+        {
+            "close": close,
+            "high": [value + 2 for value in close],
+            "low": [value - 2 for value in close],
+        }
     )
 
 
@@ -90,7 +92,9 @@ def test_strategy_emits_protected_long_signal() -> None:
 
 def test_strategy_returns_none_without_enough_history() -> None:
     """Do not trade until the slow trend indicator is available."""
-    candles = pd.DataFrame({"close": [100.0] * 30, "high": [101.0] * 30, "low": [99.0] * 30})
+    candles = pd.DataFrame(
+        {"close": [100.0] * 30, "high": [101.0] * 30, "low": [99.0] * 30}
+    )
 
     assert generate_signal(candles) is None
 
@@ -102,7 +106,11 @@ def test_short_signal_requires_explicit_enablement() -> None:
     close.extend(last_trend_close + 50 * index for index in range(1, 15))
     close.append(close[-1] - 0.2)
     candles = pd.DataFrame(
-        {"close": close, "high": [value + 2 for value in close], "low": [value - 2 for value in close]}
+        {
+            "close": close,
+            "high": [value + 2 for value in close],
+            "low": [value - 2 for value in close],
+        }
     )
 
     assert generate_signal(candles) is None

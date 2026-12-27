@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      name="description"
+      content="Public paper and testnet trading bot decisions and equity history."
+    />
+    <title>ai-trader-demo dashboard</title>
+    <style>
+      :root {
+        color-scheme: light;
+        font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        color: #182230;
+        background: #f3f6fa;
+      }
+      body { margin: 0; }
+      main { width: min(100% - 2rem, 980px); margin: 2rem auto 4rem; }
+      header, section, .disclaimer {
+        background: #fff;
+        border: 1px solid #dbe3ec;
+        border-radius: 12px;
+        padding: 1.25rem;
+        margin-bottom: 1rem;
+      }
+      h1 { margin: 0 0 .35rem; font-size: clamp(1.5rem, 4vw, 2rem); }
+      h2 { margin: 0 0 1rem; font-size: 1.15rem; }
+      .muted { color: #5e6c7c; }
+      .summary { display: flex; gap: 2rem; flex-wrap: wrap; margin-top: 1rem; }
+      .metric strong { display: block; font-size: 1.3rem; font-variant-numeric: tabular-nums; }
+      .metric span { color: #5e6c7c; font-size: .9rem; }
+      canvas { display: block; width: 100%; height: 250px; }
+      #decisions { display: grid; gap: .75rem; }
+      .decision { border-top: 1px solid #e4eaf0; padding-top: .75rem; }
+      .decision:first-child { border-top: 0; padding-top: 0; }
+      .decision-head { display: flex; justify-content: space-between; gap: 1rem; }
+      .decision p { margin: .35rem 0 0; overflow-wrap: anywhere; }
+      .disclaimer { border-left: 4px solid #b86a00; }
+      @media (max-width: 560px) {
+        main { width: min(100% - 1rem, 980px); margin-top: 1rem; }
+        header, section, .disclaimer { padding: 1rem; }
+        .decision-head { display: block; }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <h1>ai-trader-demo</h1>
+        <p class="muted">Public bot state and decisions. Data refreshes when the page is reloaded.</p>
+        <div class="summary" aria-live="polite">
+          <div class="metric"><strong id="current-equity">—</strong><span>Latest equity</span></div>
+          <div class="metric"><strong id="updated-at">—</strong><span>Last update</span></div>
+          <div class="metric"><strong id="open-position">—</strong><span>Open position</span></div>
+          <div class="metric"><strong id="daily-pnl">—</strong><span>Daily PnL</span></div>
+        </div>
+      </header>
+
+      <section aria-labelledby="equity-title">
+        <h2 id="equity-title">Equity history</h2>
+        <canvas id="equity-chart" role="img" aria-label="Equity history chart"></canvas>
+        <p id="equity-status" class="muted">Loading public equity data…</p>
+      </section>
+
+      <section aria-labelledby="decisions-title">
+        <h2 id="decisions-title">Recent decisions</h2>
+        <div id="decisions" aria-live="polite"></div>
+      </section>
+
+      <aside class="disclaimer">
+        <strong>Risk disclaimer</strong>
+        <p>
+          This dashboard is an educational demo, not financial advice. Crypto
+          trading can lose money. Paper and testnet results do not predict live
+          results. Dashboard data is public; never publish credentials or private
+          account information here.
+        </p>
+      </aside>
+    </main>
+    <script src="app.js" defer></script>
+  </body>
+</html>

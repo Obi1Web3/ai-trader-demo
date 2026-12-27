@@ -8,7 +8,9 @@ import pandas as pd
 def ema(values: pd.Series, period: int) -> pd.Series:
     """Calculate an exponential moving average without future data."""
     _validate_period(period)
-    return values.astype(float).ewm(span=period, adjust=False, min_periods=period).mean()
+    return (
+        values.astype(float).ewm(span=period, adjust=False, min_periods=period).mean()
+    )
 
 
 def rsi(close: pd.Series, period: int = 14) -> pd.Series:
@@ -28,10 +30,7 @@ def rsi(close: pd.Series, period: int = 14) -> pd.Series:
 def atr(candles: pd.DataFrame, period: int = 14) -> pd.Series:
     """Calculate Wilder's ATR from high, low, and previous close columns."""
     _validate_period(period)
-    required = {"high", "low", "close"}
-    missing = required.difference(candles.columns)
-    if missing:
-        raise ValueError(f"candles missing required columns: {', '.join(sorted(missing))}")
+    require_candle_columns(candles, {"high", "low", "close"})
     high = candles["high"].astype(float)
     low = candles["low"].astype(float)
     previous_close = candles["close"].astype(float).shift(1)
@@ -40,6 +39,14 @@ def atr(candles: pd.DataFrame, period: int = 14) -> pd.Series:
         axis=1,
     ).max(axis=1)
     return true_range.ewm(alpha=1 / period, adjust=False, min_periods=period).mean()
+
+
+def require_candle_columns(candles: pd.DataFrame, required: set[str]) -> None:
+    """Raise a consistent error when a candle frame lacks required columns."""
+    missing = required.difference(candles.columns)
+    if missing:
+        missing_columns = ", ".join(sorted(missing))
+        raise ValueError(f"candles missing required columns: {missing_columns}")
 
 
 def _validate_period(period: int) -> None:
