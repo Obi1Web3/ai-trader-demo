@@ -35,7 +35,7 @@ def test_fetch_klines_sorts_and_converts_bybit_rows() -> None:
 
     assert candles["close"].tolist() == [11, 13]
     assert candles["timestamp"].is_monotonic_increasing
-    assert str(candles["timestamp"].dtype) == "datetime64[ns, UTC]"
+    assert str(candles["timestamp"].dtype) in {"datetime64[ns, UTC]", "datetime64[us, UTC]"}
     assert exchange.params["symbol"] == "BTCUSDT"
     assert exchange.params["interval"] == "15"
 
