@@ -1,0 +1,10 @@
+name: TODO Phase 6 - GitHub Pages deployment
+
+on:
+  workflow_dispatch:
+
+jobs:
+  placeholder:
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "GitHub Pages deployment will be added in Phase 6."

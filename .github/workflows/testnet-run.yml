@@ -1,0 +1,10 @@
+name: TODO Phase 6 - Scheduled testnet run
+
+on:
+  workflow_dispatch:
+
+jobs:
+  placeholder:
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "Scheduled testnet runs will be added in Phase 6."

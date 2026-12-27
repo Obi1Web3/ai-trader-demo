@@ -1,0 +1,10 @@
+pandas>=2.1
+pybit>=5.7
+PyYAML>=6.0
+python-dotenv>=1.0
+pydantic>=2.5
+requests>=2.31
+
+[dev]
+pytest>=8.0
+ruff>=0.4

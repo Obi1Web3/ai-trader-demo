@@ -1,0 +1,22 @@
+# Phase 1 defaults. Trading behavior is implemented in later phases.
+mode: paper
+symbol: BTCUSDT
+interval: 15
+category: linear
+strategy:
+  allow_short: false
+risk:
+  risk_pct: 0.005
+  max_daily_loss_pct: 0.02
+  max_open_positions: 1
+  cooldown_seconds: 900
+ai:
+  enabled: true
+  confidence_threshold: 0.6
+  timeout_seconds: 10
+  include_headlines: false
+paths:
+  state: data/public/state.json
+  decisions: data/public/decisions.jsonl
+  equity: data/public/equity.json
+  kill_switch: data/private/KILL
