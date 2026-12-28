@@ -63,9 +63,7 @@ def run_backtest(
                 position = None
         marked_equity = equity
         if position is not None:
-            marked_equity += _unrealized_pnl(
-                position, float(candle["close"]), fee_rate
-            )
+            marked_equity += _unrealized_pnl(position, float(candle["close"]), fee_rate)
         equity_curve.append(marked_equity)
 
     if position is not None and len(candles):
@@ -132,13 +130,17 @@ def _check_exit(
     stop = float(position["stop"])
     target = float(position["target"])
     if side == "buy":
-        raw_exit = stop if float(candle["low"]) <= stop else (
-            target if float(candle["high"]) >= target else None
+        raw_exit = (
+            stop
+            if float(candle["low"]) <= stop
+            else (target if float(candle["high"]) >= target else None)
         )
         is_buy_exit = False
     else:
-        raw_exit = stop if float(candle["high"]) >= stop else (
-            target if float(candle["low"]) <= target else None
+        raw_exit = (
+            stop
+            if float(candle["high"]) >= stop
+            else (target if float(candle["low"]) <= target else None)
         )
         is_buy_exit = True
     if raw_exit is None:

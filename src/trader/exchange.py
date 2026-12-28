@@ -17,12 +17,13 @@ class ExchangeClient:
             raise ValueError(f"unsupported MODE: {selected_mode}")
         if selected_mode == "live" and os.getenv("CONFIRM_LIVE") != "YES":
             raise RuntimeError("live mode requires CONFIRM_LIVE=YES")
-        testnet = selected_mode in {"paper", "testnet"}
+        testnet = selected_mode == "paper"
+        demo = selected_mode == "testnet"
         from pybit.unified_trading import HTTP
 
         self._session = HTTP(
             testnet=testnet,
-            demo=False,
+            demo=demo,
             api_key=os.getenv("BYBIT_API_KEY"),
             api_secret=os.getenv("BYBIT_API_SECRET"),
         )

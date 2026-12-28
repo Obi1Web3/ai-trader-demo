@@ -86,11 +86,15 @@ def run_cycle(
     client = exchange
     if client is None and (candles is None or mode != "paper"):
         client = ExchangeClient(mode=mode)
-    market = candles if candles is not None else fetch_klines(
-        symbol=str(config.get("symbol", "BTCUSDT")),
-        interval=str(config.get("interval", "15")),
-        category=str(config.get("category", "linear")),
-        exchange=client,
+    market = (
+        candles
+        if candles is not None
+        else fetch_klines(
+            symbol=str(config.get("symbol", "BTCUSDT")),
+            interval=str(config.get("interval", "15")),
+            category=str(config.get("category", "linear")),
+            exchange=client,
+        )
     )
     state = load_state(state_file)
     risk_config = config.get("risk", {})
