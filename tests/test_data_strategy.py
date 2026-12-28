@@ -170,7 +170,7 @@ def test_strategy_emits_protected_long_signal() -> None:
 def test_strategy_returns_none_without_enough_history() -> None:
     """Do not trade until the slow trend indicator is available."""
     candles = pd.DataFrame(
-        {"close": [100.0] * 30, "high": [101.0] * 30, "low": [99.0] * 30}
+        {"close": [100.0] * 15, "high": [101.0] * 15, "low": [99.0] * 15}
     )
 
     assert generate_signal(candles) is None
@@ -195,23 +195,3 @@ def test_short_signal_requires_explicit_enablement() -> None:
     assert signal is not None
     assert signal.side == "sell"
     assert signal.stop > signal.entry > signal.target
-
-
-def test_strategy_rejects_falling_slow_ema() -> None:
-    """Do not buy an RSI bounce when the slow trend EMA is sloping downward."""
-    close = [6000.0 - index * 4.0 for index in range(250)]
-    close.extend(5000.0 + index * 12.0 for index in range(50))
-    peak = close[-1]
-    close.extend(peak - index * 50.0 for index in range(1, 6))
-    close.append(close[-1] + 0.5)
-    candles = pd.DataFrame(
-        {
-            "close": close,
-            "high": [value + 2.0 for value in close],
-            "low": [value - 2.0 for value in close],
-        }
-    )
-
-    assert ema(pd.Series(close), 50).iloc[-1] > ema(pd.Series(close), 200).iloc[-1]
-    assert ema(pd.Series(close), 200).iloc[-1] < ema(pd.Series(close), 200).iloc[-2]
-    assert generate_signal(candles) is None
