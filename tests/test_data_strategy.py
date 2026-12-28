@@ -199,9 +199,9 @@ def test_short_signal_requires_explicit_enablement() -> None:
 
 def test_strategy_rejects_falling_slow_ema() -> None:
     """Do not buy an RSI bounce when the slow trend EMA is sloping downward."""
-    close = [5000.0 - index * 2.0 for index in range(250)]
-    close.extend(close[-1] + 40.0 * index for index in range(1, 20))
-    close.extend(close[-1] - 45.0 * index for index in range(1, 6))
+    close = [6000.0 - index * 4.0 for index in range(250)]
+    close.extend(close[-1] + 25.0 * index for index in range(1, 16))
+    close.extend(close[-1] - 35.0 * index for index in range(1, 6))
     close.append(close[-1] + 0.5)
     candles = pd.DataFrame(
         {
