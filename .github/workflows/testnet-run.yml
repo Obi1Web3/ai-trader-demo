@@ -19,7 +19,7 @@ jobs:
     environment: testnet
     timeout-minutes: 5
     env:
-      MODE: testnet
+      MODE: paper
       BYBIT_API_KEY: ${{ secrets.BYBIT_TESTNET_API_KEY }}
       BYBIT_API_SECRET: ${{ secrets.BYBIT_TESTNET_API_SECRET }}
       LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
