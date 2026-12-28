@@ -15,7 +15,7 @@ risk:
   min_qty: 0.001
 ai:
   enabled: true
-  base_url: https://googleapis.com
+  base_url: https://generativelanguage.googleapis.com/v1beta/openai/chat/completions
   model: gemini-2.5-flash
   confidence_threshold: 0.6
   timeout_seconds: 10
