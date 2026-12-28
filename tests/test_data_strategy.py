@@ -41,6 +41,80 @@ def test_fetch_klines_sorts_and_converts_bybit_rows() -> None:
     }
     assert exchange.params["symbol"] == "BTCUSDT"
     assert exchange.params["interval"] == "15"
+    assert candles["turnover"].tolist() == [30, 50]
+
+
+def test_fetch_klines_falls_back_to_kraken_on_bybit_403(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """US IP blocks use Kraken candles with the same normalized schema."""
+
+    class BlockedExchange:
+        def get_kline(self, **params: object) -> dict[str, object]:
+            raise RuntimeError("HTTP 403: your IP is from the USA")
+
+    class FakeResponse:
+        def raise_for_status(self) -> None:
+            pass
+
+        def json(self) -> dict[str, object]:
+            return {
+                "error": [],
+                "result": {
+                    "XXBTZUSD": [
+                        [1700000900, "12", "14", "11", "13", "12", "4", 3],
+                        [1700000000, "10", "12", "9", "11", "10", "3", 2],
+                    ],
+                    "last": 1700001000,
+                },
+            }
+
+    captured: dict[str, object] = {}
+
+    def fake_get(url: str, **kwargs: object) -> FakeResponse:
+        captured["url"] = url
+        captured.update(kwargs)
+        return FakeResponse()
+
+    monkeypatch.setattr("trader.data.requests.get", fake_get)
+
+    candles = fetch_klines(
+        symbol="BTCUSDT", interval="15", limit=2, exchange=BlockedExchange()
+    )
+
+    assert captured["url"] == "https://api.kraken.com/0/public/OHLC"
+    assert captured["params"] == {"pair": "XBTUSD", "interval": 15}
+    assert candles.columns.tolist() == [
+        "timestamp",
+        "open",
+        "high",
+        "low",
+        "close",
+        "volume",
+        "turnover",
+    ]
+    assert candles["close"].tolist() == [11, 13]
+    assert candles["volume"].tolist() == [3, 4]
+    assert candles["turnover"].tolist() == [33, 52]
+    assert candles["timestamp"].is_monotonic_increasing
+
+
+def test_fetch_klines_does_not_fallback_for_other_bybit_errors(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Errors unrelated to a US IP block keep their original failure behavior."""
+
+    class FailedExchange:
+        def get_kline(self, **params: object) -> dict[str, object]:
+            raise RuntimeError("HTTP 500: internal error")
+
+    def unexpected_get(*args: object, **kwargs: object) -> None:
+        pytest.fail("Kraken should not be called for a non-403 failure")
+
+    monkeypatch.setattr("trader.data.requests.get", unexpected_get)
+
+    with pytest.raises(RuntimeError, match="HTTP 500"):
+        fetch_klines(exchange=FailedExchange())
 
 
 def test_fetch_klines_rejects_invalid_limit() -> None:

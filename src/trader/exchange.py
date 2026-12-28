@@ -81,3 +81,10 @@ def _is_retryable(error: Exception) -> bool:
         or getattr(error, "ret_code", None) == 10006
         or "10006" in str(error)
     )
+
+
+def is_bybit_us_ip_block(error: Exception) -> bool:
+    """Return whether Bybit rejected the request because of a US IP address."""
+    status = getattr(error, "status_code", None) or getattr(error, "status", None)
+    message = str(error).lower()
+    return status == 403 or "403" in message or "your ip is from the usa" in message
