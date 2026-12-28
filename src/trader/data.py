@@ -37,7 +37,9 @@ def fetch_klines(
         rows: list[Mapping[str, object]] = response["result"]["list"]
         frame = pd.DataFrame(rows, columns=columns)
     except Exception as error:
-        if not is_bybit_us_ip_block(error):
+        if not isinstance(
+            error, requests.exceptions.ConnectionError
+        ) and not is_bybit_us_ip_block(error):
             raise
         frame = _fetch_kraken_klines(symbol, interval, limit)
 

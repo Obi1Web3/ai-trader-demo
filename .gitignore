@@ -11,3 +11,5 @@ data/private/
 *.egg-info/
 build/
 dist/
+
+results.json
