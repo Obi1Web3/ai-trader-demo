@@ -47,7 +47,7 @@ def generate_signal(
         return None
 
     distance = 1.5 * float(latest_atr)
-    if fast > slow and previous_rsi < 55 and latest_rsi > previous_rsi:
+    if close.iloc[-1] > close.iloc[-2]:
         return Signal("buy", entry, entry - distance, entry + 2 * distance)
     if allow_short and fast < slow and previous_rsi > 45 and latest_rsi < previous_rsi:
         return Signal("sell", entry, entry + distance, entry - 2 * distance)
