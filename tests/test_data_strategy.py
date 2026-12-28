@@ -195,3 +195,22 @@ def test_short_signal_requires_explicit_enablement() -> None:
     assert signal is not None
     assert signal.side == "sell"
     assert signal.stop > signal.entry > signal.target
+
+
+def test_strategy_rejects_falling_slow_ema() -> None:
+    """Do not buy an RSI bounce when the slow trend EMA is sloping downward."""
+    close = [5000.0 - index * 2.0 for index in range(250)]
+    close.extend(close[-1] + 40.0 * index for index in range(1, 20))
+    close.extend(close[-1] - 45.0 * index for index in range(1, 6))
+    close.append(close[-1] + 0.5)
+    candles = pd.DataFrame(
+        {
+            "close": close,
+            "high": [value + 2.0 for value in close],
+            "low": [value - 2.0 for value in close],
+        }
+    )
+
+    assert ema(pd.Series(close), 50).iloc[-1] > ema(pd.Series(close), 200).iloc[-1]
+    assert ema(pd.Series(close), 200).iloc[-1] < ema(pd.Series(close), 200).iloc[-2]
+    assert generate_signal(candles) is None
