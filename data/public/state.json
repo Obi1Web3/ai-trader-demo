@@ -1,9 +1,9 @@
 {
   "open_position": null,
   "daily_pnl": 0.0,
-  "daily_date": "2026-12-31",
+  "daily_date": "2027-01-01",
   "daily_start_equity": 10000.0,
   "equity": 10000.0,
   "last_loss_at": null,
-  "last_processed_candle_time": "2026-12-31T22:15:00+00:00"
+  "last_processed_candle_time": "2027-01-01T03:00:00+00:00"
 }
